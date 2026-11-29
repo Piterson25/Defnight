@@ -78,7 +78,7 @@ TileMap::TileMap(sf::VideoMode &t_vm, const std::string &mapName)
                     sf::RectangleShape lightRect;
                     lightRect.setSize({calcX(256, vm), calcY(256, vm)});
                     lightRect.setOrigin({calcX(128, vm), calcY(128, vm)});
-                    lightRect.setFillColor(sf::Color::Yellow);
+                    lightRect.setFillColor(sf::Color(233, 134, 39, 127));
                     lightRect.setPosition({x, y});
                     lightRects.emplace_back(lightRect);
                     addTile("wall", tile, x, y);
@@ -87,7 +87,7 @@ TileMap::TileMap(sf::VideoMode &t_vm, const std::string &mapName)
                     sf::RectangleShape lightRect;
                     lightRect.setSize({LIGHT_RADIUS * 2.f, LIGHT_RADIUS * 2.f});
                     lightRect.setOrigin({LIGHT_RADIUS, LIGHT_RADIUS});
-                    lightRect.setFillColor(sf::Color::White);
+                    lightRect.setFillColor(sf::Color(255, 240, 43, 127));
                     lightRect.setPosition({x, y});
                     lightRects.emplace_back(lightRect);
                 }
@@ -164,6 +164,7 @@ void TileMap::drawLights(sf::RenderTarget &target)
         shader.setUniform("lightCenter",
                           sf::Glsl::Vec2(static_cast<float>(centerPx.x), static_cast<float>(centerPx.y)));
         shader.setUniform("lightRadius", light.getSize().x * 0.5f);
+        shader.setUniform("lightColor", sf::Glsl::Vec4(light.getFillColor()));
         states.shader = &shader;
         target.draw(light, states);
     }
