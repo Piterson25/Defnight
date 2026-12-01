@@ -10,7 +10,6 @@ MainMenuState::MainMenuState(float gridSize, sf::RenderWindow &window, GameSetti
     Random::Init();
     this->initGUI();
     this->musicEngine.addMusic("main_menu.ogg");
-    this->musicEngine.addMusic("main_menu2.ogg");
     this->loadedPlayerData = false;
 }
 
@@ -682,7 +681,6 @@ void MainMenuState::update(float dt)
 
     if (this->musicEngine.isEmpty()) {
         this->musicEngine.addMusic("main_menu.ogg");
-        this->musicEngine.addMusic("main_menu2.ogg");
     }
 
     this->musicEngine.update();
