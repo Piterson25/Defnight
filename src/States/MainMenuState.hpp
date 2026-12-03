@@ -20,17 +20,15 @@ public:
     void draw(sf::RenderTarget *target = NULL) override;
 
 private:
-    void initLoadingPage();
     void initMainPage();
     void initCreditsPage();
     void initRanksPage();
     void initChooseMapPage();
     void initChooseHeroPage();
     void initChooseDifficultyPage();
-    void fadingEffect(float dt);
     void setPlayerRank();
 
-    enum class Page { LOADING, MAIN, CREDITS, RANKS, CHOOSE_MAP, CHOOSE_HERO, CHOOSE_DIFFICULTY };
+    enum class Page { MAIN, CREDITS, RANKS, CHOOSE_MAP, CHOOSE_HERO, CHOOSE_DIFFICULTY };
 
     Page page;
 
@@ -67,12 +65,8 @@ private:
     sf::Vector2f mapVelocity;
     float mapRotate;
 
-    sf::RectangleShape dimBackground;
-    float introCooldown;
-    float dimAlpha;
-    bool fading;
+    Transition transition;
     bool quitwindow;
-    bool appearing;
 
     bool choosing_hero;
     sf::Texture attributes_texture;

@@ -7,9 +7,8 @@
 
 class State {
 public:
-    State(float gridSize, sf::RenderWindow &window, GameSettings &gameSettings,
-          SoundEngine &soundEngine, MusicEngine &musicEngine,
-          std::stack<State *> &states);
+    State(float gridSize, sf::RenderWindow &window, GameSettings &gameSettings, SoundEngine &soundEngine,
+          MusicEngine &musicEngine, std::stack<State *> &states);
     virtual ~State();
 
     virtual void initGUI() = 0;
@@ -36,6 +35,49 @@ protected:
     SoundEngine &soundEngine;
     MusicEngine &musicEngine;
     std::stack<State *> &states;
+
+    enum class TransitionState { APPEARING, DISABLED, DISAPPEARING };
+
+    struct Transition {
+        TransitionState state;
+        sf::RectangleShape background;
+        float timeLimit;
+        float cooldown;
+        float alpha;
+
+        void update(float dt)
+        {
+            switch (state) {
+                case TransitionState::APPEARING:
+                    if (alpha > 0.f) {
+                        alpha -= dt / timeLimit;
+                        if (alpha <= 0.f) {
+                            alpha = 0.f;
+                            state = TransitionState::DISABLED;
+                        }
+                    }
+                    background.setFillColor(sf::Color(0, 0, 0, static_cast<uint8_t>(alpha * 255.f)));
+                    break;
+                case TransitionState::DISAPPEARING:
+                    if (alpha < 1.f) {
+                        alpha += dt / timeLimit;
+                        if (alpha >= 1.f) {
+                            alpha = 1.f;
+                            state = TransitionState::DISABLED;
+                        }
+                    }
+                    background.setFillColor(sf::Color(0, 0, 0, static_cast<uint8_t>(alpha * 255.f)));
+                    break;
+                case TransitionState::DISABLED:
+                    break;
+            }
+        }
+
+        void draw(sf::RenderTarget *target)
+        {
+            target->draw(background);
+        }
+    };
 
     bool quit;
     bool paused;

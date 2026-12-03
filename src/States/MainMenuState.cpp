@@ -5,12 +5,13 @@ MainMenuState::MainMenuState(float gridSize, sf::RenderWindow &window, GameSetti
     : State(gridSize, window, gameSettings, soundEngine, musicEngine, states), map(map_texture),
       playerData({0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0})
 {
-    this->vm = this->gameSettings.resolution;
-    this->page = Page::LOADING;
     Random::Init();
-    this->initGUI();
+    this->vm = this->gameSettings.resolution;
+    this->page = Page::MAIN;
     this->musicEngine.addMusic("main_menu.ogg");
     this->loadedPlayerData = false;
+
+    this->initGUI();
 }
 
 MainMenuState::~MainMenuState()
@@ -20,7 +21,6 @@ MainMenuState::~MainMenuState()
 
 void MainMenuState::initGUI()
 {
-    initLoadingPage();
     initMainPage();
     initCreditsPage();
     initRanksPage();
@@ -39,21 +39,12 @@ void MainMenuState::resetGUI()
     initGUI();
 }
 
-void MainMenuState::initLoadingPage()
-{
-    this->fading = false;
-    this->appearing = false;
-    this->dimBackground.setSize({static_cast<float>(vm.size.x), static_cast<float>(vm.size.y)});
-    this->dimBackground.setFillColor(sf::Color(0, 0, 0, 0));
-    this->introCooldown = 0.f;
-    this->dimAlpha = 0.f;
-    this->sprites["LOGO"] = std::make_unique<gui::Sprite>("assets/textures/icon.png", calcX(640, vm), calcY(232, vm),
-                                                          calcScale(8, vm), true);
-    this->sprites["LOGO"]->setColor(sf::Color(255, 255, 255, 0));
-}
-
 void MainMenuState::initMainPage()
 {
+    sf::RectangleShape background({static_cast<float>(vm.size.x), static_cast<float>(vm.size.y)});
+    background.setFillColor(sf::Color(0, 0, 0, 255));
+    this->transition = Transition({TransitionState::APPEARING, background, 5.f, 0.f, 1.f});
+
     this->mapVelocity = {32.f * cos(3.1415f / 180.f), 32.f * cos(3.1415f / 180.f)};
     this->mapRotate = Random::Float() * 360.f - 90.f;
 
@@ -421,53 +412,11 @@ void MainMenuState::update(float dt)
         this->map.move(this->mapVelocity * dt);
     }
 
-    if (this->fading) {
-        fadingEffect(dt);
-    }
-    else {
-        switch (this->page) {
-            case Page::LOADING:
-                if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter)) {
-                    this->page = Page::MAIN;
-                    this->dimAlpha = 1.f;
-                    this->fading = true;
-                    this->appearing = true;
-                    break;
-                }
+    switch (this->page) {
+        case Page::MAIN:
+            transition.update(dt);
 
-                this->introCooldown += dt;
-
-                if (this->introCooldown > 1.f) {
-                    if (this->introCooldown > 5.f) {
-                        this->page = Page::MAIN;
-                        this->dimAlpha = 1.f;
-                        this->fading = true;
-                        this->appearing = true;
-                        break;
-                    }
-                    else {
-                        if (this->introCooldown < 3.f) {
-                            if (this->dimAlpha < 1.f) {
-                                this->dimAlpha += dt;
-                            }
-                            if (this->dimAlpha > 1.f) {
-                                this->dimAlpha = 1.f;
-                            }
-                        }
-                        else if (this->introCooldown < 5.f && this->introCooldown > 3.f) {
-                            if (this->dimAlpha > 0.f) {
-                                this->dimAlpha -= dt;
-                            }
-                            if (this->dimAlpha < 0.f) {
-                                this->dimAlpha = 0.f;
-                            }
-                        }
-                        this->sprites["LOGO"]->setColor(
-                            sf::Color(255, 255, 255, static_cast<uint8_t>(this->dimAlpha * 255.f)));
-                    }
-                }
-                break;
-            case Page::MAIN:
+            if (transition.state == TransitionState::DISABLED) {
                 if (!quitwindow) {
                     if (this->text_buttons["PLAY"]->isPressed(this->mousePosWindow)) {
                         this->soundEngine.addSound("button");
@@ -512,164 +461,164 @@ void MainMenuState::update(float dt)
                         this->quitwindow = false;
                     }
                 }
-                break;
-            case Page::CHOOSE_MAP:
-                if (this->sprite_buttons["GO_BACK"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    this->page = Page::MAIN;
+            }
+            break;
+        case Page::CHOOSE_MAP:
+            if (this->sprite_buttons["GO_BACK"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                this->page = Page::MAIN;
+            }
+            else if (this->sprite_buttons["MAP_LEFT_ARROW"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                if (chosenMap.number == 0) {
+                    chosenMap = maps[maps.size() - 1];
                 }
-                else if (this->sprite_buttons["MAP_LEFT_ARROW"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    if (chosenMap.number == 0) {
-                        chosenMap = maps[maps.size() - 1];
-                    }
-                    else {
-                        chosenMap = maps[chosenMap.number - 1];
-                    }
-                    this->texts["CHOSEN_MAP"]->setText(this->lang[toUpperCase(chosenMap.name)]);
-                    this->texts["CHOSEN_MAP"]->center(calcX(640, vm));
-                    this->sprites["CHOSEN_MAP"] = std::make_unique<gui::Sprite>(
-                        chosenMap.texture, calcX(640, vm), calcY(272, vm), calcScale(0.5f, vm), true);
+                else {
+                    chosenMap = maps[chosenMap.number - 1];
                 }
-                else if (this->sprite_buttons["MAP_RIGHT_ARROW"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    if (chosenMap.number == (maps.size() - 1)) {
-                        chosenMap = maps[0];
-                    }
-                    else {
-                        chosenMap = maps[chosenMap.number + 1];
-                    }
-                    this->texts["CHOSEN_MAP"]->setText(this->lang[toUpperCase(chosenMap.name)]);
-                    this->texts["CHOSEN_MAP"]->center(calcX(640, vm));
-                    this->sprites["CHOSEN_MAP"] = std::make_unique<gui::Sprite>(
-                        chosenMap.texture, calcX(640, vm), calcY(272, vm), calcScale(0.5f, vm), true);
+                this->texts["CHOSEN_MAP"]->setText(this->lang[toUpperCase(chosenMap.name)]);
+                this->texts["CHOSEN_MAP"]->center(calcX(640, vm));
+                this->sprites["CHOSEN_MAP"] = std::make_unique<gui::Sprite>(chosenMap.texture, calcX(640, vm),
+                                                                            calcY(272, vm), calcScale(0.5f, vm), true);
+            }
+            else if (this->sprite_buttons["MAP_RIGHT_ARROW"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                if (chosenMap.number == (maps.size() - 1)) {
+                    chosenMap = maps[0];
                 }
-                else if (this->sprite_buttons["CHOSEN_MAP"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    newGame.map = chosenMap.type;
-                    this->page = Page::CHOOSE_HERO;
+                else {
+                    chosenMap = maps[chosenMap.number + 1];
                 }
-                break;
-            case Page::CHOOSE_HERO:
-                if (this->sprite_buttons["GO_BACK"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    this->page = Page::CHOOSE_MAP;
-                    this->choosing_hero = false;
-                }
-                else if (this->sprite_buttons["HERO1"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    this->choosing_hero = true;
-                    newGame.hero = HERO::WARRIOR;
-                    this->abilities.clear();
-                    for (int y = 0; y < 3; y++) {
-                        for (int x = 0; x < 3; x++) {
-                            this->abilities.push_back(std::make_unique<gui::Sprite>(
-                                this->abilities_texture, calcX(432.f + 48.f * x, vm), calcY(512.f + 48.f * y, vm),
-                                calcScale(2, vm), true, sf::IntRect({x * 16, y * 16}, {16, 16})));
-                        }
-                    }
-                    this->sprites["HERO_PREVIEW"]->setTextureRect(sf::IntRect({0, 0}, {16, 16}));
-                    this->texts["HP"]->setText("HP:10/10");
-                    this->texts["SPRINT"]->setText("100/100");
-                    this->texts["ARMOR"]->setText("3");
-                    this->texts["REG"]->setText("1");
-                    this->texts["ATTACK"]->setText("5");
-                    this->texts["ATTACK_SPEED"]->setText("4");
-                    this->texts["SPEED"]->setText("4");
-                    this->texts["CRITICAL"]->setText("20%");
-                }
-                else if (this->sprite_buttons["HERO2"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    this->choosing_hero = true;
-                    newGame.hero = HERO::ARCHER;
-                    this->abilities.clear();
-                    for (int y = 0; y < 3; y++) {
-                        for (int x = 0; x < 3; x++) {
-                            this->abilities.push_back(std::make_unique<gui::Sprite>(
-                                this->abilities_texture, calcX(432.f + 48.f * x, vm), calcY(512.f + 48.f * y, vm),
-                                calcScale(2, vm), true, sf::IntRect({x * 16 + 48, y * 16}, {16, 16})));
-                        }
-                    }
-                    this->sprites["HERO_PREVIEW"]->setTextureRect(sf::IntRect({48, 0}, {16, 16}));
-                    this->texts["HP"]->setText("HP:10/10");
-                    this->texts["SPRINT"]->setText("150/150");
-                    this->texts["ARMOR"]->setText("1");
-                    this->texts["REG"]->setText("2");
-                    this->texts["ATTACK"]->setText("3");
-                    this->texts["ATTACK_SPEED"]->setText("2");
-                    this->texts["SPEED"]->setText("5");
-                    this->texts["CRITICAL"]->setText("10%");
-                }
-                else if (this->choosing_hero) {
-                    if (this->text_buttons["CHOOSE"]->isPressed(this->mousePosWindow)) {
-                        this->soundEngine.addSound("button");
-                        this->page = Page::CHOOSE_DIFFICULTY;
+                this->texts["CHOSEN_MAP"]->setText(this->lang[toUpperCase(chosenMap.name)]);
+                this->texts["CHOSEN_MAP"]->center(calcX(640, vm));
+                this->sprites["CHOSEN_MAP"] = std::make_unique<gui::Sprite>(chosenMap.texture, calcX(640, vm),
+                                                                            calcY(272, vm), calcScale(0.5f, vm), true);
+            }
+            else if (this->sprite_buttons["CHOSEN_MAP"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                newGame.map = chosenMap.type;
+                this->page = Page::CHOOSE_HERO;
+            }
+            break;
+        case Page::CHOOSE_HERO:
+            if (this->sprite_buttons["GO_BACK"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                this->page = Page::CHOOSE_MAP;
+                this->choosing_hero = false;
+            }
+            else if (this->sprite_buttons["HERO1"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                this->choosing_hero = true;
+                newGame.hero = HERO::WARRIOR;
+                this->abilities.clear();
+                for (int y = 0; y < 3; y++) {
+                    for (int x = 0; x < 3; x++) {
+                        this->abilities.push_back(std::make_unique<gui::Sprite>(
+                            this->abilities_texture, calcX(432.f + 48.f * x, vm), calcY(512.f + 48.f * y, vm),
+                            calcScale(2, vm), true, sf::IntRect({x * 16, y * 16}, {16, 16})));
                     }
                 }
-                break;
-            case Page::CHOOSE_DIFFICULTY:
-                if (this->sprite_buttons["GO_BACK"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    this->page = Page::CHOOSE_HERO;
-                    this->choosing_hero = false;
+                this->sprites["HERO_PREVIEW"]->setTextureRect(sf::IntRect({0, 0}, {16, 16}));
+                this->texts["HP"]->setText("HP:10/10");
+                this->texts["SPRINT"]->setText("100/100");
+                this->texts["ARMOR"]->setText("3");
+                this->texts["REG"]->setText("1");
+                this->texts["ATTACK"]->setText("5");
+                this->texts["ATTACK_SPEED"]->setText("4");
+                this->texts["SPEED"]->setText("4");
+                this->texts["CRITICAL"]->setText("20%");
+            }
+            else if (this->sprite_buttons["HERO2"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                this->choosing_hero = true;
+                newGame.hero = HERO::ARCHER;
+                this->abilities.clear();
+                for (int y = 0; y < 3; y++) {
+                    for (int x = 0; x < 3; x++) {
+                        this->abilities.push_back(std::make_unique<gui::Sprite>(
+                            this->abilities_texture, calcX(432.f + 48.f * x, vm), calcY(512.f + 48.f * y, vm),
+                            calcScale(2, vm), true, sf::IntRect({x * 16 + 48, y * 16}, {16, 16})));
+                    }
                 }
+                this->sprites["HERO_PREVIEW"]->setTextureRect(sf::IntRect({48, 0}, {16, 16}));
+                this->texts["HP"]->setText("HP:10/10");
+                this->texts["SPRINT"]->setText("150/150");
+                this->texts["ARMOR"]->setText("1");
+                this->texts["REG"]->setText("2");
+                this->texts["ATTACK"]->setText("3");
+                this->texts["ATTACK_SPEED"]->setText("2");
+                this->texts["SPEED"]->setText("5");
+                this->texts["CRITICAL"]->setText("10%");
+            }
+            else if (this->choosing_hero) {
+                if (this->text_buttons["CHOOSE"]->isPressed(this->mousePosWindow)) {
+                    this->soundEngine.addSound("button");
+                    this->page = Page::CHOOSE_DIFFICULTY;
+                }
+            }
+            break;
+        case Page::CHOOSE_DIFFICULTY:
+            if (this->sprite_buttons["GO_BACK"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                this->page = Page::CHOOSE_HERO;
+                this->choosing_hero = false;
+            }
 
-                if (this->sprite_buttons["DIFFICULTY1"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    newGame.difficulty = DIFFICULTY::EASY;
-                    this->page = Page::MAIN;
-                    this->states.push(new GameState(this->gridSize, this->window, this->gameSettings, this->soundEngine,
-                                                    this->musicEngine, this->states, newGame));
-                    this->choosing_hero = false;
-                    this->loadedPlayerData = false;
-                }
-                else if (this->sprite_buttons["DIFFICULTY2"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    newGame.difficulty = DIFFICULTY::NORMAL;
-                    this->page = Page::MAIN;
-                    this->states.push(new GameState(this->gridSize, this->window, this->gameSettings, this->soundEngine,
-                                                    this->musicEngine, this->states, newGame));
-                    this->choosing_hero = false;
-                    this->loadedPlayerData = false;
-                }
-                else if (this->sprite_buttons["DIFFICULTY3"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    newGame.difficulty = DIFFICULTY::HARD;
-                    this->page = Page::MAIN;
-                    this->states.push(new GameState(this->gridSize, this->window, this->gameSettings, this->soundEngine,
-                                                    this->musicEngine, this->states, newGame));
-                    this->choosing_hero = false;
-                    this->loadedPlayerData = false;
-                }
-                else if (this->sprite_buttons["DIFFICULTY4"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    newGame.difficulty = DIFFICULTY::EXTREME;
-                    this->page = Page::MAIN;
-                    this->states.push(new GameState(this->gridSize, this->window, this->gameSettings, this->soundEngine,
-                                                    this->musicEngine, this->states, newGame));
-                    this->choosing_hero = false;
-                    this->loadedPlayerData = false;
-                }
-                break;
-            case Page::CREDITS:
-                if (this->sprite_buttons["GO_BACK"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    this->page = Page::MAIN;
-                }
-                else if (this->text_buttons["RASPAR"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("minotaur_spawn");
-                }
-                else if (this->text_buttons["SZMIGIELKO"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("hi_hi");
-                }
-                break;
-            case Page::RANKS:
-                if (this->sprite_buttons["GO_BACK"]->isPressed(this->mousePosWindow)) {
-                    this->soundEngine.addSound("button");
-                    this->page = Page::MAIN;
-                }
-                break;
-        }
+            if (this->sprite_buttons["DIFFICULTY1"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                newGame.difficulty = DIFFICULTY::EASY;
+                this->page = Page::MAIN;
+                this->states.push(new GameState(this->gridSize, this->window, this->gameSettings, this->soundEngine,
+                                                this->musicEngine, this->states, newGame));
+                this->choosing_hero = false;
+                this->loadedPlayerData = false;
+            }
+            else if (this->sprite_buttons["DIFFICULTY2"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                newGame.difficulty = DIFFICULTY::NORMAL;
+                this->page = Page::MAIN;
+                this->states.push(new GameState(this->gridSize, this->window, this->gameSettings, this->soundEngine,
+                                                this->musicEngine, this->states, newGame));
+                this->choosing_hero = false;
+                this->loadedPlayerData = false;
+            }
+            else if (this->sprite_buttons["DIFFICULTY3"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                newGame.difficulty = DIFFICULTY::HARD;
+                this->page = Page::MAIN;
+                this->states.push(new GameState(this->gridSize, this->window, this->gameSettings, this->soundEngine,
+                                                this->musicEngine, this->states, newGame));
+                this->choosing_hero = false;
+                this->loadedPlayerData = false;
+            }
+            else if (this->sprite_buttons["DIFFICULTY4"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                newGame.difficulty = DIFFICULTY::EXTREME;
+                this->page = Page::MAIN;
+                this->states.push(new GameState(this->gridSize, this->window, this->gameSettings, this->soundEngine,
+                                                this->musicEngine, this->states, newGame));
+                this->choosing_hero = false;
+                this->loadedPlayerData = false;
+            }
+            break;
+        case Page::CREDITS:
+            if (this->sprite_buttons["GO_BACK"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                this->page = Page::MAIN;
+            }
+            else if (this->text_buttons["RASPAR"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("minotaur_spawn");
+            }
+            else if (this->text_buttons["SZMIGIELKO"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("hi_hi");
+            }
+            break;
+        case Page::RANKS:
+            if (this->sprite_buttons["GO_BACK"]->isPressed(this->mousePosWindow)) {
+                this->soundEngine.addSound("button");
+                this->page = Page::MAIN;
+            }
+            break;
     }
 
     GameInputHandler::updateMouseClick();
@@ -693,9 +642,6 @@ void MainMenuState::draw(sf::RenderTarget *target)
     }
 
     switch (this->page) {
-        case Page::LOADING:
-            this->sprites["LOGO"]->draw(*target);
-            break;
         case Page::MAIN:
             target->draw(this->map);
             target->draw(this->dimMap);
@@ -833,30 +779,7 @@ void MainMenuState::draw(sf::RenderTarget *target)
             break;
     }
 
-    target->draw(dimBackground);
-}
-
-void MainMenuState::fadingEffect(float dt)
-{
-    if (this->appearing) {
-        if (this->dimAlpha > 0.f) {
-            this->dimAlpha -= dt;
-            if (this->dimAlpha < 0.f) {
-                this->dimAlpha = 0.f;
-                this->fading = false;
-            }
-        }
-    }
-    else {
-        if (this->dimAlpha < 1.f) {
-            this->dimAlpha += dt;
-            if (this->dimAlpha > 1.f) {
-                this->dimAlpha = 1.f;
-                this->fading = false;
-            }
-        }
-    }
-    this->dimBackground.setFillColor(sf::Color(0, 0, 0, static_cast<uint8_t>(this->dimAlpha * 255.f)));
+    transition.draw(target);
 }
 
 void MainMenuState::setPlayerRank()
