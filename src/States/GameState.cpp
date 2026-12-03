@@ -103,6 +103,9 @@ GameState::GameState(float gridSize, sf::RenderWindow &window, GameSettings &gam
     shader.setUniform("texture", sf::Shader::CurrentTexture);
     shader.setUniform("time", 0.f);
     shader.setUniform("state", 0);
+    if (currentGame.difficulty == DIFFICULTY::EXTREME) {
+        shader.setUniform("state", 4);
+    }
 }
 
 GameState::~GameState()
@@ -149,7 +152,7 @@ void GameState::draw(sf::RenderTarget *target)
     this->monsterSystem->drawTraps(*target, states);
     this->projectileSystem->draw(*target, states);
     this->dropSystem->draw(*target, states);
-    this->player->draw(*target);
+    this->player->draw(*target, states);
     this->monsterSystem->draw(*target, states);
     this->particleSystem->draw(*target);
     this->player->drawLight(*target);
@@ -361,13 +364,15 @@ void GameState::update(float dt)
         }
 
         if (this->waveCountdown < waveBreakLimit) {
-            if (this->wave > 0 && this->waveCountdown < 3.f) {
-                shader.setUniform("time", waveCountdown * 0.33f);
-                shader.setUniform("state", 3);
-            }
-            else if (this->waveCountdown > waveBreakLimit - 3.f) {
-                shader.setUniform("time", (waveBreakLimit - waveCountdown) * 0.33f);
-                shader.setUniform("state", 1);
+            if (currentGame.difficulty != DIFFICULTY::EXTREME) {
+                if (this->wave > 0 && this->waveCountdown < 3.f) {
+                    shader.setUniform("time", waveCountdown * 0.33f);
+                    shader.setUniform("state", 3);
+                }
+                else if (this->waveCountdown > waveBreakLimit - 3.f) {
+                    shader.setUniform("time", (waveBreakLimit - waveCountdown) * 0.33f);
+                    shader.setUniform("state", 1);
+                }
             }
 
             this->waveCountdown += dt;
@@ -378,7 +383,9 @@ void GameState::update(float dt)
 
             if (this->waveCountdown >= waveBreakLimit) {
                 this->monsterSystem->spawnMonsters(this->tileMap->getTilesGlobalBounds(), this->wave);
-                shader.setUniform("state", 2);
+                if (currentGame.difficulty != DIFFICULTY::EXTREME) {
+                    shader.setUniform("state", 2);
+                }
             }
             else if (this->waveCountdown > waveBreakLimit - 2.f && this->monsterSystem->isMonsterIDsEmpty()) {
                 this->monsterSystem->prepareWave(this->wave, this->sumHP);

@@ -683,9 +683,10 @@ void Player::update(float dt)
     this->ability.setPosition(this->sprite.getPosition());
 }
 
-void Player::draw(sf::RenderTarget &target) const
+void Player::draw(sf::RenderTarget &target, sf::RenderStates &states) const
 {
-    target.draw(this->sprite);
+    states.texture = &texture;
+    target.draw(this->sprite, states);
     if (this->isAbilityActive()) {
         target.draw(this->ability);
     }

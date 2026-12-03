@@ -16,6 +16,9 @@ void main()
     else if (state == 2) {
         multiplier = 0.33;
     }
+    else if (state == 4) {
+        multiplier = 0.05;
+    }
 
     gl_FragColor = gl_Color * pixel * vec4(vec3(multiplier), 1.0);
 }

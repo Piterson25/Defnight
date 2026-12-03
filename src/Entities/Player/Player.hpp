@@ -112,7 +112,7 @@ public:
     void upgrade(const std::string &t_name, sf::IntRect &intRect);
     virtual void upgradeAttributes(const std::string &t_name, sf::IntRect &intRect) = 0;
     void update(float dt);
-    void draw(sf::RenderTarget &target) const;
+    void draw(sf::RenderTarget &target, sf::RenderStates &states) const;
     void drawLight(sf::RenderTarget &target);
 
 protected:
