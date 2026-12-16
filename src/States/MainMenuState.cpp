@@ -43,7 +43,7 @@ void MainMenuState::initMainPage()
 {
     sf::RectangleShape background({static_cast<float>(vm.size.x), static_cast<float>(vm.size.y)});
     background.setFillColor(sf::Color(0, 0, 0, 255));
-    this->transition = Transition({TransitionState::APPEARING, background, 5.f, 0.f, 1.f});
+    this->transition = Transition({TransitionState::APPEARING, background, 3.f, 0.f, 1.f});
 
     this->mapVelocity = {32.f * cos(3.1415f / 180.f), 32.f * cos(3.1415f / 180.f)};
     this->mapRotate = Random::Float() * 360.f - 90.f;
