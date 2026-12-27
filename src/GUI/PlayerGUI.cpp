@@ -112,9 +112,9 @@ PlayerGUI::PlayerGUI(sf::VideoMode &vm, Player &player, FloatingTextSystem &floa
 
     this->shopGUI = new ShopGUI(vm, this->player);
     this->shopGUI->addItem("FULL_HP", calcX(44, vm), calcY(188, vm), 0, "Full", "HP", 40 * priceModifier, 0, 0);
-    this->shopGUI->addItem("HP", calcX(44, vm), calcY(324, vm), 1, "HP", "+5", 15 * priceModifier, 0, 0);
+    this->shopGUI->addItem("HP", calcX(44, vm), calcY(324, vm), 1, "HP", "+5", 10 * priceModifier, 0, 0);
     this->shopGUI->addItem("FULL_SPRINT", calcX(44, vm), calcY(460, vm), 2, "Full", "Sprint", 40 * priceModifier, 0, 0);
-    this->shopGUI->addItem("SPRINT", calcX(44, vm), calcY(596, vm), 3, "Sprint", "+50", 15 * priceModifier, 0, 0);
+    this->shopGUI->addItem("SPRINT", calcX(44, vm), calcY(596, vm), 3, "Sprint", "+50", 10 * priceModifier, 0, 0);
     this->heroGUI = new HeroGUI(vm, this->player);
     this->heroGUI->addItem("MAX_HP", calcX(44, vm), calcY(188, vm), 3, this->lang["MAX_HP"], "+2", 20 * priceModifier,
                            0, 0);
